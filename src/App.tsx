@@ -1,24 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CursoPanel } from './CursoPanel'
 import { TccPanel } from './TccPanel'
-import { addDays, dayNumber, dowLabel, formatNav, saoPauloToday, weekDates } from './domain/dates'
-import {
-  CURSO_HOME,
-  CURSO_TITLE,
-  EBOOK_CHECK,
-  EXTRA_CHECKS,
-  REFORMA_BLOCK_CHECKS,
-  TCC_LAWS,
-  TCC_TOPIC,
-} from './domain/plan'
+import { addDays, dayNumber, dowLabel, formatLong, formatNav, saoPauloToday, weekDates } from './domain/dates'
+import { CURSO_HOME, CURSO_TITLE, TCC_LAWS, TCC_TOPIC } from './domain/plan'
 import {
   countDone,
+  courseTallies,
+  cursoOutlook,
   examOn,
   getCursoToday,
   getTccToday,
+  lessonsDone,
   libraryIds,
-  moduleIds,
-  otherCourseIds,
   tccChunkIds,
   tccOptionalIds,
   tccRequiredIds,
@@ -59,10 +52,11 @@ const TCC_CHIPS = [
 const CURSO_CHIPS = [
   ['hoje', 'Hoje'],
   ['semana', 'Semana'],
-  ['marcos', 'Marcos'],
+  ['calendario', 'Calendário'],
   ['ritmo', 'Ritmo'],
+  ['cursos', 'Cursos'],
   ['az', 'A a Z'],
-  ['outros', 'Outros'],
+  ['tjsp', 'TJSP'],
 ] as const
 
 export default function App() {
@@ -124,9 +118,9 @@ export default function App() {
   const chunks = tccChunkIds()
   const optional = tccOptionalIds()
   const refs = libraryIds()
-  const modules = moduleIds()
-  const others = otherCourseIds()
-  const extraIds = [EBOOK_CHECK, ...EXTRA_CHECKS.map((item) => item.id), ...REFORMA_BLOCK_CHECKS.map((item) => item.id)]
+  const outlook = cursoOutlook(progress.pace)
+  const aulasFeitas = lessonsDone(progress.checks, progress.pace)
+  const cursosAndamento = courseTallies(progress.checks, progress.pace).filter((item) => item.done > 0).length
   const chips = tab === 'tcc' ? TCC_CHIPS : CURSO_CHIPS
   const week = weekDates(dia)
   const weekHasTrip = week.some((date) => tripContains(date))
@@ -252,7 +246,7 @@ export default function App() {
             </div>
             {weekHasTrip || weekHasExam ? (
               <p className="legend">
-                {weekHasTrip ? 'Ponto âmbar: dia da viagem.' : ''} {weekHasExam ? 'Ponto vermelho: prova.' : ''}
+                {weekHasTrip ? 'Ponto âmbar: dia da viagem.' : ''} {weekHasExam ? 'Ponto vermelho: TJSP.' : ''}
               </p>
             ) : null}
           </div>
@@ -272,12 +266,12 @@ export default function App() {
             />
           ) : (
             <Progress
-              label="M01 a M20"
-              done={countDone(progress.checks, modules)}
-              total={modules.length}
+              label="Aulas do plano"
+              done={aulasFeitas}
+              total={outlook.total}
               lines={[
-                `Outros cursos: ${countDone(progress.checks, others)} de ${others.length}`,
-                `E-book, extras e reforma do A a Z: ${countDone(progress.checks, extraIds)} de ${extraIds.length}`,
+                `Fecha em ${formatLong(outlook.finishDate)}`,
+                `Cursos com aula marcada: ${cursosAndamento} de ${courseTallies(progress.checks, progress.pace).length}`,
               ]}
             />
           )}

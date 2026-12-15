@@ -1,28 +1,21 @@
-import {
-  HOLIDAYS,
-  addDays,
-  diffDays,
-  formatBR,
-  isWeekday,
-  nextWeekday,
-  weekdaysIn,
-} from './dates'
+import { HOLIDAYS, addDays, formatBR, formatLong, isWeekday, nextWeekday, weekdaysIn } from './dates'
 import {
   AZ_MODULES,
-  COURSE_PRIORITY,
   COURSES,
-  EXAM_LAST_STUDY,
-  EXAMS,
+  CURSO_FIRST_DAY,
   DEFAULT_CURSO_PACE,
+  EXAMS,
   MIN_CURSO_HOUR,
   MIN_TCC_NORMAL,
   MIN_TCC_TRIP,
   PLAN_START,
+  SCHEDULE_AFTER_AZ,
   TRIP_END,
   TRIP_START,
   buildQueue,
   buildTccCalendar,
   courseCheckId,
+  courseKey,
   library,
   readings,
   setupChecks,
@@ -250,9 +243,10 @@ function cursoFromSlice(iso: string, items: QueueItem[], pace: number): TodayCar
       ? phrase(first)
       : groups.map((group) => `${group.title}. ${phrase(group)}`).join(' ')
   const holidayNote = holiday ? `${holiday}. Se pular, retome no próximo dia útil.` : undefined
+  const end = formatLong(cursoOutlook(pace).finishDate)
   const baseNote = onTrip
-    ? `Na viagem o curso segue em ${pace} aulas por dia útil. O TCC continua leve, cerca de 30 min.`
-    : 'Estimativa de tempo. A plataforma não publica a duração de cada aula.'
+    ? `Na viagem o curso segue em ${pace} aulas por dia útil. O TCC continua leve, cerca de 30 min. O calendário completo fecha em ${end}.`
+    : `Estimativa de tempo. A plataforma não publica a duração de cada aula. O calendário completo fecha em ${end}.`
   return {
     phase: onTrip ? 'trip' : 'after',
     onTrip,
@@ -332,32 +326,67 @@ export function getCursoToday(iso: string, pace = DEFAULT_CURSO_PACE): TodayCard
   return cursoFromSlice(iso, items, pace)
 }
 
+export type CursoDay = { date: string; items: QueueItem[] }
+
+const calendarCache = new Map<number, CursoDay[]>()
+
+/** Um dia útil por linha, do primeiro dia de aula até a última lição. */
+export function cursoCalendar(pace = DEFAULT_CURSO_PACE): CursoDay[] {
+  const cached = calendarCache.get(pace)
+  if (cached) return cached
+  const days: CursoDay[] = []
+  let date = CURSO_FIRST_DAY
+  for (let index = 0; index < queue.length; index += pace) {
+    days.push({ date, items: queue.slice(index, index + pace) })
+    date = nextWeekday(date)
+  }
+  calendarCache.set(pace, days)
+  return days
+}
+
 export type Outlook = {
-  m20Total: number
-  tripAulas: number
-  weekdaysBeforeExam: number
-  aulasByLastStudyDay: number
+  total: number
+  days: number
+  startDate: string
   finishDate: string
-  leftoverBeforeExam: number
 }
 
 export function cursoOutlook(pace: number): Outlook {
-  const m20Total = AZ_MODULES.reduce((sum, mod) => sum + mod.aulas, 0)
-  const tripDays = weekdaysIn(TRIP_START, TRIP_END).length
-  const tripAulas = tripDays * pace
-  const studyDays = weekdaysIn(addDays(TRIP_END, 1), EXAM_LAST_STUDY)
-  const capacity = (tripDays + studyDays.length) * pace
-  const remaining = Math.max(0, m20Total - tripAulas)
-  const daysNeeded = remaining === 0 ? 0 : Math.ceil(remaining / pace)
-  const all = weekdaysIn(addDays(TRIP_END, 1), '2028-12-31')
+  const days = cursoCalendar(pace)
   return {
-    m20Total,
-    tripAulas,
-    weekdaysBeforeExam: studyDays.length,
-    aulasByLastStudyDay: Math.min(m20Total, capacity),
-    finishDate: daysNeeded === 0 ? TRIP_END : all[daysNeeded - 1],
-    leftoverBeforeExam: Math.max(0, capacity - m20Total),
+    total: queue.length,
+    days: days.length,
+    startDate: days[0]?.date ?? CURSO_FIRST_DAY,
+    finishDate: days[days.length - 1]?.date ?? CURSO_FIRST_DAY,
   }
+}
+
+export type CourseTally = { id: string; name: string; done: number; total: number }
+
+export function courseTallies(checks: Record<string, boolean>, pace = DEFAULT_CURSO_PACE): CourseTally[] {
+  const totals = new Map<string, number>()
+  for (const item of queue) {
+    const key = courseKey(item.groupId)
+    totals.set(key, (totals.get(key) ?? 0) + 1)
+  }
+  const done = new Map<string, number>()
+  for (const day of cursoCalendar(pace)) {
+    if (!checks[`curso.day.${day.date}`]) continue
+    for (const item of day.items) {
+      const key = courseKey(item.groupId)
+      done.set(key, (done.get(key) ?? 0) + 1)
+    }
+  }
+  return (['az', ...SCHEDULE_AFTER_AZ] as const).map((id) => ({
+    id,
+    name: id === 'az' ? 'A a Z 2026' : (COURSES.find((course) => course.id === id)?.name ?? id),
+    done: done.get(id) ?? 0,
+    total: totals.get(id) ?? 0,
+  }))
+}
+
+export function lessonsDone(checks: Record<string, boolean>, pace = DEFAULT_CURSO_PACE): number {
+  return courseTallies(checks, pace).reduce((sum, course) => sum + course.done, 0)
 }
 
 export function countDone(checks: Record<string, boolean>, ids: string[]): number {
@@ -401,7 +430,7 @@ export function otherCourseIds(): string[] {
 }
 
 export function nextCourseId(checks: Record<string, boolean>): string | null {
-  for (const id of COURSE_PRIORITY) {
+  for (const id of SCHEDULE_AFTER_AZ) {
     if (!checks[courseCheckId(id)]) return id
   }
   return null
@@ -409,8 +438,4 @@ export function nextCourseId(checks: Record<string, boolean>): string | null {
 
 export function examOn(iso: string): (typeof EXAMS)[number] | undefined {
   return EXAMS.find((exam) => exam.date === iso)
-}
-
-export function daysUntilExam(from: string, examDate: string): number {
-  return diffDays(from, examDate)
 }

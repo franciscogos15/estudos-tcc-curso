@@ -275,7 +275,7 @@ main { padding: 8px 16px calc(92px + env(safe-area-inset-bottom)); }
 }
 .chips button { margin-top: 8px; flex: 0 0 auto; }
 
-.block { scroll-margin-top: 12px; }
+.block, #hoje { scroll-margin-top: 150px; }
 .block h2, .card h3, .ficha h3, .rubrica h4 {
   font-family: "Iowan Old Style", Palatino, Georgia, serif;
 }
@@ -372,7 +372,28 @@ a.out.slim { min-height: 36px; padding: 4px 0; border: 0; background: transparen
   border-radius: 14px;
   background: var(--green-soft);
 }
-.milestone .kicker { margin-top: 6px; }
+.tjsp-date {
+  margin: 4px 0 0;
+  color: var(--exam);
+  font-weight: 750;
+}
+.cal-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.lessons {
+  margin: 0 0 8px;
+  padding-left: 1.15rem;
+}
+.lessons li { margin: 4px 0; }
 .pace { margin: 10px 0; }
 .pace button {
   flex: 1;

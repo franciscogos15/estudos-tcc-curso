@@ -8,7 +8,7 @@ import { eachDate, weekdaysIn } from './dates'
 export const PLAN_START = '2026-12-20'
 export const TRIP_START = '2026-12-20'
 export const TRIP_END = '2027-01-08'
-export const EXAM_LAST_STUDY = '2027-03-05'
+export const CURSO_FIRST_DAY = '2026-12-21'
 
 export const MIN_TCC_TRIP = 'cerca de 30 min'
 export const MIN_TCC_NORMAL = '45-60 min'
@@ -42,10 +42,7 @@ export const LINKS = {
   zotero: 'https://www.zotero.org/download/',
 } as const
 
-export const EXAMS = [
-  { date: '2027-03-07', name: 'Fiscal Tributário de Osasco', short: 'Prova Osasco' },
-  { date: '2027-03-14', name: 'TJSP', short: 'Prova TJSP' },
-] as const
+export const EXAMS = [{ date: '2027-03-14', name: 'TJSP', short: 'TJSP' }] as const
 
 export const SECTIONS = [
   { id: '2.1', title: 'Despesa e ilicitude', feeds: 'Schoueri & Galdino e o bloco opcional' },
@@ -760,19 +757,16 @@ export const COURSES: CourseInfo[] = [
   { id: 'banco', name: 'Banco de Petições', short: 'Petições', product: '670962', videos: null, hours: null, material: true },
 ]
 
-/** Fila do “Hoje” depois do A a Z M01–M20. */
-export const QUEUE_BEFORE_EXTRAS = [
+/** Depois do A a Z (módulos, aulas extras e bloco da reforma). */
+export const SCHEDULE_AFTER_AZ = [
   'municipais',
+  'estaduais',
   'federais',
-  'reforma',
-  'renda',
   'transacao-avancado',
   'transacao-pratica',
-] as const
-
-export const QUEUE_AFTER_EXTRAS = [
+  'reforma',
+  'renda',
   'planejamento',
-  'estaduais',
   'minicurso',
   'simples',
   'prospeccao',
@@ -780,8 +774,6 @@ export const QUEUE_AFTER_EXTRAS = [
   'modelos',
   'banco',
 ] as const
-
-export const COURSE_PRIORITY = [...QUEUE_BEFORE_EXTRAS, ...QUEUE_AFTER_EXTRAS]
 
 export function hoursLabel(course: CourseInfo): string {
   if (course.material || !course.hours) return 'só material'
@@ -851,7 +843,6 @@ export function buildQueue(): QueueItem[] {
       })
     }
   }
-  for (const id of QUEUE_BEFORE_EXTRAS) pushCourse(queue, id)
   for (let aula = 1; aula <= 5; aula += 1) {
     queue.push({
       groupId: 'extras',
@@ -875,7 +866,7 @@ export function buildQueue(): QueueItem[] {
       hrefLabel: 'Abrir o A a Z',
     })
   }
-  for (const id of QUEUE_AFTER_EXTRAS) pushCourse(queue, id)
+  for (const id of SCHEDULE_AFTER_AZ) pushCourse(queue, id)
   return queue
 }
 
@@ -896,4 +887,15 @@ export function moduleCheckId(id: string): string {
 
 export function courseCheckId(id: string): string {
   return `course.${id}`
+}
+
+/** Módulos, extras e o bloco da reforma contam como A a Z. */
+export function courseKey(groupId: string): string {
+  if (/^m\d+$/.test(groupId) || groupId === 'extras' || groupId === 'reforma-az') return 'az'
+  return groupId
+}
+
+export function lessonLine(item: QueueItem): string {
+  if (item.material) return `${item.title} · consultar material`
+  return `${item.title} · aula ${item.aula} de ${item.total}`
 }

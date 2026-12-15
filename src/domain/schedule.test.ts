@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { saoPauloToday, weekdaysIn } from './dates'
 import { AZ_MODULES } from './plan'
 import {
+  cursoCalendar,
   cursoOutlook,
   cursoSlice,
   getCursoToday,
+  getQueue,
   getTccCalendar,
   getTccToday,
 } from './schedule'
@@ -123,17 +125,23 @@ describe('calendário do curso', () => {
     expect(card.detail).toContain('M08 Crédito')
   })
 
-  it('conta o ritmo até a prova, com o mesmo número de aulas na viagem', () => {
-    const slow = cursoOutlook(2)
+  it('lista todas as lições e fecha em 21/06/2027 no ritmo de 4', () => {
+    const queue = getQueue()
+    expect(queue).toHaveLength(524)
+    expect(queue[152].title).toBe('Aula extra 1')
+    expect(queue[157].groupId).toBe('reforma-az')
+    expect(queue[168].groupId).toBe('municipais')
+    expect(queue.at(-1)?.groupId).toBe('banco')
+    expect(queue.at(-1)?.material).toBe(true)
     const fast = cursoOutlook(4)
-    expect(slow.weekdaysBeforeExam).toBe(40)
-    expect(slow.m20Total).toBe(152)
-    expect(slow.tripAulas).toBe(30)
-    expect(slow.aulasByLastStudyDay).toBe(110)
-    expect(slow.finishDate).toBe('2027-04-05')
-    expect(fast.tripAulas).toBe(60)
-    expect(fast.aulasByLastStudyDay).toBe(152)
-    expect(fast.finishDate).toBe('2027-02-10')
-    expect(fast.leftoverBeforeExam).toBe(68)
+    expect(fast.total).toBe(524)
+    expect(fast.days).toBe(131)
+    expect(fast.startDate).toBe('2026-12-21')
+    expect(fast.finishDate).toBe('2027-06-21')
+    const days = cursoCalendar(4)
+    expect(days[0].date).toBe('2026-12-21')
+    expect(days[1].items.map((item) => item.aula)).toEqual([5, 6, 7, 8])
+    expect(days[days.length - 1].date).toBe('2027-06-21')
+    expect(cursoOutlook(2).finishDate).toBe('2027-12-21')
   })
 })
