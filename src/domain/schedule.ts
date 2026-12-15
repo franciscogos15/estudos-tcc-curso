@@ -13,8 +13,8 @@ import {
   COURSES,
   EXAM_LAST_STUDY,
   EXAMS,
+  DEFAULT_CURSO_PACE,
   MIN_CURSO_HOUR,
-  MIN_CURSO_TRIP,
   MIN_TCC_NORMAL,
   MIN_TCC_TRIP,
   PLAN_START,
@@ -219,17 +219,21 @@ function groupSlice(items: QueueItem[]): SliceGroup[] {
   return groups
 }
 
-/** Índice global da primeira aula do dia, ou null se não for dia de aula. */
-export function cursoSlice(iso: string, pace = 2): QueueItem[] {
-  if (iso < PLAN_START || !isWeekday(iso)) return []
+function studyDayIndex(iso: string): number | null {
+  if (iso < PLAN_START || !isWeekday(iso)) return null
+  const tripDays = weekdaysIn(TRIP_START, TRIP_END)
   if (iso <= TRIP_END) {
-    const days = weekdaysIn(TRIP_START, TRIP_END)
-    const index = days.indexOf(iso)
-    if (index < 0) return []
-    return queue.slice(index, index + 1)
+    const index = tripDays.indexOf(iso)
+    return index < 0 ? null : index
   }
-  const index = weekdaysIn(addDays(TRIP_END, 1), iso).length - 1
-  const start = weekdaysIn(TRIP_START, TRIP_END).length + index * pace
+  return tripDays.length + weekdaysIn(addDays(TRIP_END, 1), iso).length - 1
+}
+
+/** Aulas do dia. Na viagem e depois dela vale o mesmo ritmo. */
+export function cursoSlice(iso: string, pace = DEFAULT_CURSO_PACE): QueueItem[] {
+  const index = studyDayIndex(iso)
+  if (index == null) return []
+  const start = index * pace
   if (start >= queue.length) return []
   return queue.slice(start, start + pace)
 }
@@ -243,22 +247,20 @@ function cursoFromSlice(iso: string, items: QueueItem[], pace: number): TodayCar
     group.material ? 'Material para consultar, sem vídeo.' : aulasPhrase(group.aulas, group.total)
   const detail =
     groups.length === 1
-      ? `${phrase(first)}${onTrip ? ' Uma aula só, para o dia ficar em cerca de 25-30 min.' : ''}`
+      ? phrase(first)
       : groups.map((group) => `${group.title}. ${phrase(group)}`).join(' ')
-  const holidayNote = holiday
-    ? `${holiday}. A parte de hoje segue leve. Se pular, retome no próximo dia útil.`
-    : undefined
+  const holidayNote = holiday ? `${holiday}. Se pular, retome no próximo dia útil.` : undefined
   const baseNote = onTrip
-    ? 'Na viagem: uma aula por dia útil. O módulo pode continuar nos dias seguintes.'
+    ? `Na viagem o curso segue em ${pace} aulas por dia útil. O TCC continua leve, cerca de 30 min.`
     : 'Estimativa de tempo. A plataforma não publica a duração de cada aula.'
   return {
     phase: onTrip ? 'trip' : 'after',
     onTrip,
     kind: 'task',
-    kicker: holiday ? holiday : onTrip ? 'Ritmo leve' : 'Ritmo normal',
+    kicker: holiday ? holiday : onTrip ? 'Na viagem' : 'Ritmo normal',
     title: first.title,
     detail,
-    minutes: onTrip ? MIN_CURSO_TRIP : paceMinutes(pace),
+    minutes: paceMinutes(pace),
     short: first.material ? first.code : first.code,
     weekLine: groups.length === 1 ? weekLineOf(first.title, first.aulas, first.material) : `${first.title} e mais`,
     holiday,
@@ -271,21 +273,21 @@ function cursoFromSlice(iso: string, items: QueueItem[], pace: number): TodayCar
   }
 }
 
-export function getCursoToday(iso: string, pace = 2): TodayCard {
+export function getCursoToday(iso: string, pace = DEFAULT_CURSO_PACE): TodayCard {
   if (iso < PLAN_START) {
+    const first = getCursoToday('2026-12-21', pace)
     return {
       phase: 'before',
       onTrip: false,
       kind: 'prep',
       kicker: 'Antes do início',
       title: 'O plano ainda não começou',
-      detail:
-        'As aulas começam em 20/12/2026, junto com a viagem, em ritmo leve: uma aula por dia útil, cerca de 25-30 min. Hoje não há aula.',
+      detail: `As aulas começam em 20/12/2026, no dia da viagem: ${pace} aulas por dia útil, ${paceMinutes(pace)}. Hoje não há aula.`,
       minutes: '',
       short: 'Preparar',
       weekLine: 'Ainda não começou',
       checks: emptyChecks(),
-      footnote: 'Primeira aula: 21/12, M01 Princípios, aula 1.',
+      footnote: `Primeira parte: 21/12, ${first.weekLine}.`,
     }
   }
   if (!isWeekday(iso)) {
@@ -307,8 +309,8 @@ export function getCursoToday(iso: string, pace = 2): TodayCard {
       weekLine: 'Descanso',
       checks: emptyChecks(),
       footnote: onTrip
-        ? 'Na viagem, cerca de 25-30 min por dia útil.'
-        : 'A partir de 09/01, cerca de 1 h por dia útil.',
+        ? `Na viagem, ${pace} aulas por dia útil (${paceMinutes(pace)}). O TCC continua em cerca de 30 min.`
+        : `O curso segue em ${pace} aulas por dia útil (${paceMinutes(pace)}).`,
     }
   }
   const items = cursoSlice(iso, pace)
@@ -341,18 +343,19 @@ export type Outlook = {
 
 export function cursoOutlook(pace: number): Outlook {
   const m20Total = AZ_MODULES.reduce((sum, mod) => sum + mod.aulas, 0)
-  const tripAulas = weekdaysIn(TRIP_START, TRIP_END).length
+  const tripDays = weekdaysIn(TRIP_START, TRIP_END).length
+  const tripAulas = tripDays * pace
   const studyDays = weekdaysIn(addDays(TRIP_END, 1), EXAM_LAST_STUDY)
-  const capacity = tripAulas + studyDays.length * pace
-  const remaining = m20Total - tripAulas
-  const daysNeeded = Math.ceil(remaining / pace)
+  const capacity = (tripDays + studyDays.length) * pace
+  const remaining = Math.max(0, m20Total - tripAulas)
+  const daysNeeded = remaining === 0 ? 0 : Math.ceil(remaining / pace)
   const all = weekdaysIn(addDays(TRIP_END, 1), '2028-12-31')
   return {
     m20Total,
     tripAulas,
     weekdaysBeforeExam: studyDays.length,
     aulasByLastStudyDay: Math.min(m20Total, capacity),
-    finishDate: all[daysNeeded - 1],
+    finishDate: daysNeeded === 0 ? TRIP_END : all[daysNeeded - 1],
     leftoverBeforeExam: Math.max(0, capacity - m20Total),
   }
 }

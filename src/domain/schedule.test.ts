@@ -96,41 +96,44 @@ describe('calendário do curso', () => {
     expect(card.detail).toMatch(/não há aula/)
   })
 
-  it('22/12 é a aula 2 do M01, e o ritmo posterior não muda a viagem', () => {
-    const card = getCursoToday('2026-12-22', 4)
+  it('22/12 traz 4 aulas do M01, o padrão também na viagem', () => {
+    const card = getCursoToday('2026-12-22')
     expect(card.onTrip).toBe(true)
     expect(card.title).toBe('M01 Princípios')
-    expect(card.detail).toContain('Aula 2 de 9')
-    expect(card.minutes).toBe('cerca de 25-30 min')
-    expect(cursoSlice('2026-12-22', 4)).toHaveLength(1)
+    expect(card.detail).toContain('Aulas 5, 6, 7 e 8 de 9')
+    expect(card.minutes).toBe('cerca de 1h45')
+    expect(cursoSlice('2026-12-22')).toHaveLength(4)
+    expect(cursoSlice('2026-12-22', 2)).toHaveLength(2)
   })
 
-  it('12/01 segue o M02 em cerca de 1 h', () => {
-    const card = getCursoToday('2027-01-12', 2)
+  it('12/01 segue o M08 no ritmo de 4 aulas', () => {
+    const card = getCursoToday('2027-01-12')
     expect(card.phase).toBe('after')
     expect(card.onTrip).toBe(false)
-    expect(card.title).toBe('M02 Imunidades')
-    expect(card.detail).toContain('Aulas 9 e 10 de 11')
-    expect(card.minutes).toBe('cerca de 1 h')
+    expect(card.title).toBe('M08 Crédito')
+    expect(card.detail).toContain('Aulas 9, 10, 11 e 12 de 17')
+    expect(card.minutes).toBe('cerca de 1h45')
   })
 
   it('09/01 é sábado, sem aula, e aponta a segunda', () => {
-    const card = getCursoToday('2027-01-09', 2)
+    const card = getCursoToday('2027-01-09')
     expect(card.kind).toBe('rest')
     expect(card.onTrip).toBe(false)
     expect(card.detail).toContain('11/01/2027')
-    expect(card.detail).toContain('M02 Imunidades')
+    expect(card.detail).toContain('M08 Crédito')
   })
 
-  it('conta o ritmo até a prova', () => {
+  it('conta o ritmo até a prova, com o mesmo número de aulas na viagem', () => {
     const slow = cursoOutlook(2)
     const fast = cursoOutlook(4)
     expect(slow.weekdaysBeforeExam).toBe(40)
     expect(slow.m20Total).toBe(152)
-    expect(slow.aulasByLastStudyDay).toBe(95)
-    expect(slow.finishDate).toBe('2027-04-15')
+    expect(slow.tripAulas).toBe(30)
+    expect(slow.aulasByLastStudyDay).toBe(110)
+    expect(slow.finishDate).toBe('2027-04-05')
+    expect(fast.tripAulas).toBe(60)
     expect(fast.aulasByLastStudyDay).toBe(152)
-    expect(fast.finishDate).toBe('2027-02-26')
-    expect(fast.leftoverBeforeExam).toBe(23)
+    expect(fast.finishDate).toBe('2027-02-10')
+    expect(fast.leftoverBeforeExam).toBe(68)
   })
 })

@@ -196,15 +196,18 @@ export default function App() {
           {tripContains(dia) ? (
             <div className="banner" data-testid="trip-banner">
               <strong>Viagem à Argentina</strong>
-              <span>20/12/2026 a 08/01/2027 · ritmo leve</span>
+              <span>20/12/2026 a 08/01/2027</span>
               <span>TCC: cerca de 30 min por dia útil</span>
-              <span>Curso: cerca de 25 a 30 min por dia útil</span>
+              <span>Curso: {progress.pace} aulas por dia útil</span>
             </div>
           ) : null}
           {dia < '2026-12-20' ? (
             <div className="banner soon" data-testid="trip-soon">
               <strong>Viagem à Argentina</strong>
-              <span>De 20/12/2026 a 08/01/2027 os dois planos ficam leves. Até lá não há leitura nem aula marcada.</span>
+              <span>
+                De 20/12/2026 a 08/01/2027 o TCC fica em cerca de 30 min por dia útil. O curso segue em {progress.pace}{' '}
+                aulas por dia útil. Até lá não há leitura nem aula marcada.
+              </span>
             </div>
           ) : null}
 

@@ -12,8 +12,9 @@ export const EXAM_LAST_STUDY = '2027-03-05'
 
 export const MIN_TCC_TRIP = 'cerca de 30 min'
 export const MIN_TCC_NORMAL = '45-60 min'
-export const MIN_CURSO_TRIP = 'cerca de 25-30 min'
 export const MIN_CURSO_HOUR = 'cerca de 1 h'
+/** Aulas do curso por dia útil, na viagem e depois dela. */
+export const DEFAULT_CURSO_PACE = 4
 
 export const TCC_TOPIC =
   'Dedutibilidade tributária (IRPJ/CSLL) dos valores pagos em acordos de leniência'

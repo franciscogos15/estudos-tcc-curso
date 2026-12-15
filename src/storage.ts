@@ -1,3 +1,5 @@
+import { DEFAULT_CURSO_PACE } from './domain/plan'
+
 const KEY = 'estudos-francisco-v1'
 
 export type Progress = {
@@ -8,7 +10,7 @@ export type Progress = {
 }
 
 export function emptyProgress(): Progress {
-  return { checks: {}, notes: {}, pace: 2, hideInstallHint: false }
+  return { checks: {}, notes: {}, pace: DEFAULT_CURSO_PACE, hideInstallHint: false }
 }
 
 function asRecord(value: unknown): Record<string, string> | null {
@@ -35,7 +37,7 @@ export function normalizeProgress(value: unknown): Progress | null {
   const checks = asChecks(data.checks)
   if (!checks) return null
   const notes = asRecord(data.notes) ?? {}
-  const pace = data.pace === 3 || data.pace === 4 ? data.pace : 2
+  const pace = data.pace === 2 || data.pace === 3 || data.pace === 4 ? data.pace : DEFAULT_CURSO_PACE
   return { checks, notes, pace, hideInstallHint: Boolean(data.hideInstallHint) }
 }
 

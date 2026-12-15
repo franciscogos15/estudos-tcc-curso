@@ -65,8 +65,8 @@ function Ritmo() {
       <h2>Ritmo</h2>
       <article className="card">
         <p>
-          Depois da viagem, o padrão é 2 aulas por dia útil, cerca de 1 hora. A conta usa cerca de 26 minutos por aula
-          (70 h ÷ 160 vídeos do A a Z). A plataforma não mostra a duração: é estimativa.
+          O padrão é 4 aulas por dia útil, cerca de 1h45, na viagem e depois dela. A conta usa cerca de 26 minutos
+          por aula (70 h ÷ 160 vídeos do A a Z). A plataforma não mostra a duração: é estimativa.
         </p>
         <div className="pace" role="group" aria-label="Aulas por dia útil">
           {([2, 3, 4] as const).map((pace) => (
@@ -152,8 +152,8 @@ export function CursoPanel() {
               Abrir o A a Z
             </a>
             <p className="hint">
-              Na viagem, uma aula por dia útil. A partir de 09/01, o ritmo escolhido acima, só em dia útil. A prioridade
-              é M01 a M20.
+              O ritmo acima vale na viagem e depois dela, só em dia útil. A prioridade é M01 a M20. O TCC, na viagem,
+              continua em cerca de 30 min.
             </p>
           </article>
           {ebookOn ? (
