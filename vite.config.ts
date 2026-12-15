@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  base: '/estudos-tcc-curso/',
   plugins: [
     react(),
     VitePWA({
@@ -13,8 +14,8 @@ export default defineConfig({
         short_name: 'Estudos',
         description: 'Plano de TCC e da Formação Tributária de Francisco.',
         lang: 'pt-BR',
-        start_url: '/',
-        scope: '/',
+        start_url: '/estudos-tcc-curso/',
+        scope: '/estudos-tcc-curso/',
         display: 'standalone',
         background_color: '#f4f0e8',
         theme_color: '#f4f0e8',
@@ -26,6 +27,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        navigateFallback: 'index.html',
+        navigateFallbackAllowlist: [/^\/estudos-tcc-curso\//],
       },
       devOptions: { enabled: false },
     }),
