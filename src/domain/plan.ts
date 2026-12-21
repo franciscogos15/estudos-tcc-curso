@@ -1,19 +1,16 @@
 /**
- * Plano editável. As datas moram aqui.
- * Se um bloco tiver quantidade de dias diferente da quantidade de tarefas,
- * o calendário avisa no teste — de propósito.
+ * Plano editável. A data de início mora aqui.
+ * Os blocos do TCC e o primeiro dia útil do curso saem de PLAN_START.
  */
-import { eachDate, weekdaysIn } from './dates'
+import { addDays, weekdayOnOrAfter } from './dates'
 
-export const PLAN_START = '2026-12-20'
-export const TRIP_START = '2026-12-20'
-export const TRIP_END = '2027-01-08'
-export const CURSO_FIRST_DAY = '2026-12-21'
+/** Primeiro dia de estudo, na volta de Buenos Aires. */
+export const PLAN_START = '2027-01-09'
+export const CURSO_FIRST_DAY = weekdayOnOrAfter(PLAN_START)
 
-export const MIN_TCC_TRIP = 'cerca de 30 min'
 export const MIN_TCC_NORMAL = '45-60 min'
 export const MIN_CURSO_HOUR = 'cerca de 1 h'
-/** Aulas do curso por dia útil, na viagem e depois dela. */
+/** Aulas do curso por dia útil. */
 export const DEFAULT_CURSO_PACE = 4
 
 export const TCC_TOPIC =
@@ -53,7 +50,7 @@ export const SECTIONS = [
 
 export const methodSteps = [
   'Leia o trecho do dia por inteiro, sem anotar ainda.',
-  'Em seguida faça o fichamento. Na viagem, meia página basta.',
+  'Em seguida faça o fichamento. Uma página bem feita já basta para o dia.',
   'No alto de cada nota, escreva o capítulo que ela alimenta (a tag Alimenta 2.x).',
 ]
 
@@ -101,7 +98,7 @@ export const readings: Reading[] = [
     title: 'Schoueri & Galdino — Dedutibilidade de despesas com atividades ilícitas',
     tag: 'Alimenta 2.1',
     orientacao:
-      'Leia procurando a tese sobre deduzir despesa quando há ilicitude. No fichamento, separe pergunta, resposta dos autores, fundamento e um exemplo. No alto da nota: Alimenta 2.1. Na viagem, o fichamento curto (meia página) basta.',
+      'Leia procurando a tese sobre deduzir despesa quando há ilicitude. No fichamento, separe pergunta, resposta dos autores, fundamento e um exemplo. No alto da nota: Alimenta 2.1.',
     checks: [
       { id: 'tcc.r1.lido', label: 'Lido' },
       { id: 'tcc.r1.ficha', label: 'Fichamento feito?' },
@@ -153,7 +150,7 @@ export const readings: Reading[] = [
     tag: 'Alimenta 2.1',
     optional: true,
     orientacao:
-      'Bloco pulável. Serve para engrossar o 2.1. Se as leituras 1 a 3 estiverem atrasadas, pule estes textos e use 21/01 e 22/01 para recuperar.',
+      'Bloco pulável. Serve para engrossar o 2.1. Se as leituras 1 a 3 estiverem atrasadas, pule estes textos e use os dois dias de recuperação do calendário.',
     checks: [
       { id: 'tcc.r4.moreira', label: 'Moreira/Antunes' },
       { id: 'tcc.r4.parecer', label: 'Parecer Normativo CST 61/1979' },
@@ -200,7 +197,7 @@ export const readings: Reading[] = [
   },
 ]
 
-function tripChunks(
+function openingChunks(
   total: number,
   title: string,
   short: string,
@@ -228,7 +225,7 @@ function tripChunks(
   })
 }
 
-const r1Trip = tripChunks(
+const r1Opening = openingChunks(
   8,
   'Schoueri & Galdino',
   'Schoueri',
@@ -247,12 +244,12 @@ const r1Trip = tripChunks(
     'Fechamento da leitura 1',
   ],
 )
-r1Trip[7].checks.push(
+r1Opening[7].checks.push(
   { id: 'tcc.r1.lido', label: 'Lido' },
   { id: 'tcc.r1.ficha', label: 'Fichamento feito?' },
 )
 
-const r2Trip = tripChunks(
+const r2Opening = openingChunks(
   7,
   'Simão/Vianna',
   'Simão',
@@ -270,18 +267,16 @@ const r2Trip = tripChunks(
     'Fechamento da leitura 2',
   ],
 )
-r2Trip[6].checks.push(
+r2Opening[6].checks.push(
   { id: 'tcc.r2.lido', label: 'Lido' },
   { id: 'tcc.r2.ficha', label: 'Fichamento feito?' },
 )
 
-export const tripTccChunks: TccChunk[] = [...r1Trip, ...r2Trip]
+export const openingTccChunks: TccChunk[] = [...r1Opening, ...r2Opening]
 
-export const laterBlocks: { id: string; start: string; end: string; days: TccChunk[] }[] = [
+export const laterBlocks: { id: string; days: TccChunk[] }[] = [
   {
     id: 'r3',
-    start: '2027-01-09',
-    end: '2027-01-15',
     days: [
       {
         title: 'Portaria CGU/AGU nº 1/2025',
@@ -376,8 +371,6 @@ export const laterBlocks: { id: string; start: string; end: string; days: TccChu
   },
   {
     id: 'r4',
-    start: '2027-01-16',
-    end: '2027-01-22',
     days: [
       {
         title: 'Moreira/Antunes',
@@ -463,8 +456,6 @@ export const laterBlocks: { id: string; start: string; end: string; days: TccChu
   },
   {
     id: 'r5',
-    start: '2027-01-23',
-    end: '2027-01-29',
     days: [
       {
         title: 'EStG § 4 Abs. 5 Nr. 8',
@@ -553,8 +544,6 @@ export const laterBlocks: { id: string; start: string; end: string; days: TccChu
   },
   {
     id: 'r6',
-    start: '2027-01-30',
-    end: '2027-02-05',
     days: [
       {
         title: 'Esboço da seção 2.1',
@@ -633,23 +622,24 @@ export const laterBlocks: { id: string; start: string; end: string; days: TccChu
 export type TccEntry = TccChunk & { date: string }
 
 export function buildTccCalendar(): TccEntry[] {
-  const studyDays = weekdaysIn(TRIP_START, TRIP_END)
-  if (studyDays.length !== tripTccChunks.length) {
-    throw new Error(
-      `A viagem tem ${studyDays.length} dias úteis e ${tripTccChunks.length} trechos de TCC. Ajuste TRIP_START/TRIP_END ou a lista de trechos.`,
-    )
+  const entries: TccEntry[] = []
+  let cursor = PLAN_START
+  for (const chunk of openingTccChunks) {
+    entries.push({ ...chunk, date: cursor })
+    cursor = addDays(cursor, 1)
   }
-  const entries: TccEntry[] = studyDays.map((date, index) => ({ ...tripTccChunks[index], date }))
   for (const block of laterBlocks) {
-    const dates = eachDate(block.start, block.end)
-    if (dates.length !== block.days.length) {
-      throw new Error(
-        `Bloco ${block.id}: ${dates.length} dias (${block.start} a ${block.end}) e ${block.days.length} tarefas.`,
-      )
+    for (const day of block.days) {
+      entries.push({ ...day, date: cursor })
+      cursor = addDays(cursor, 1)
     }
-    dates.forEach((date, index) => entries.push({ ...block.days[index], date }))
   }
   return entries
+}
+
+export function tccPlanEnd(): string {
+  const calendar = buildTccCalendar()
+  return calendar[calendar.length - 1]?.date ?? PLAN_START
 }
 
 export const setupChecks: CheckRef[] = [

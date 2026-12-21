@@ -2,7 +2,7 @@
 
 Plano de leitura do TCC e da Formação Tributária, em português, pensado para o iPhone.
 
-O calendário fica em `src/domain/plan.ts`. A viagem é de 20/12/2026 a 08/01/2027: o TCC fica em cerca de 30 min por dia útil. O curso lista todas as aulas, 4 por dia útil a partir de 21/12, e no ritmo padrão fecha em 21/06/2027.
+O calendário fica em `src/domain/plan.ts`. O plano começa em 09/01/2027, depois da volta de Buenos Aires. O TCC segue em 45-60 min por dia. O curso lista todas as aulas, 4 por dia útil a partir de 11/01 (primeiro dia útil), e no ritmo padrão fecha em 12/07/2027.
 
 ```bash
 npm install

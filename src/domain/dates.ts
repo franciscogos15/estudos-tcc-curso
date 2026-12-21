@@ -66,6 +66,12 @@ export function nextWeekday(iso: string): string {
   return cursor
 }
 
+export function weekdayOnOrAfter(iso: string): string {
+  let cursor = iso
+  while (!isWeekday(cursor)) cursor = addDays(cursor, 1)
+  return cursor
+}
+
 export function diffDays(from: string, to: string): number {
   return Math.round((parseISO(to).getTime() - parseISO(from).getTime()) / 86400000)
 }

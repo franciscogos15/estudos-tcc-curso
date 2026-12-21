@@ -2,7 +2,9 @@ import { dowLabel, formatBR, formatLong, weekDates } from './domain/dates'
 import {
   AZ_MODULES,
   COURSES,
+  CURSO_FIRST_DAY,
   CURSO_HOME,
+  PLAN_START,
   EBOOK_CHECK,
   EXTRA_CHECKS,
   REFORMA_BLOCK_CHECKS,
@@ -22,7 +24,6 @@ import {
   cursoSlice,
   examOn,
   getCursoToday,
-  tripContains,
 } from './domain/schedule'
 import { CheckRow } from './pieces'
 import { useStore } from './store'
@@ -46,7 +47,6 @@ function WeekList() {
               <span className="when">
                 {dowLabel(date)} {formatBR(date)}
               </span>
-              {tripContains(date) ? <span className="pill">Viagem</span> : null}
               {card.holiday ? <span className="pill">{card.holiday}</span> : null}
               {exam ? <span className="pill exam">{exam.short}</span> : null}
               <span className="what">{card.weekLine}</span>
@@ -66,8 +66,9 @@ function Ritmo() {
       <h2>Ritmo</h2>
       <article className="card">
         <p>
-          O plano cobre todas as aulas de todos os cursos, {progress.pace} por dia útil, a partir de 21/12, inclusive
-          na viagem. A conta usa cerca de 26 minutos por aula. A plataforma não mostra a duração: é estimativa.
+          O plano começa em {formatBR(PLAN_START)}, depois da volta de Buenos Aires. As aulas cobrem todos os cursos,{' '}
+          {progress.pace} por dia útil, a partir de {formatBR(CURSO_FIRST_DAY)}. A conta usa cerca de 26 minutos por
+          aula. A plataforma não mostra a duração: é estimativa.
         </p>
         <div className="pace" role="group" aria-label="Aulas por dia útil">
           {([2, 3, 4] as const).map((pace) => (
@@ -113,7 +114,6 @@ function Calendario() {
             <span className="when">
               {dowLabel(day.date)} {formatBR(day.date)}
             </span>
-            {tripContains(day.date) ? <span className="pill">Viagem</span> : null}
             {day.date === '2027-03-14' ? <span className="pill exam">TJSP</span> : null}
           </button>
           <CheckRow id={`curso.day.${day.date}`} label="Fiz a parte deste dia" />
@@ -166,7 +166,7 @@ export function CursoPanel() {
             </a>
             <p className="hint">
               {tallyOf('az') ? `${tallyOf('az')?.done} de ${tallyOf('az')?.total} itens no calendário.` : null} Módulos,
-              aulas extras e o bloco da reforma vêm primeiro. O TCC, na viagem, continua em cerca de 30 min.
+              aulas extras e o bloco da reforma vêm primeiro. O TCC segue em 45-60 min por dia.
             </p>
           </article>
           {ebookOn ? (

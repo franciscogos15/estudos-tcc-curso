@@ -48,7 +48,7 @@ export function NoteField({ id, label }: { id: string; label: string }) {
 
 export function TodayView({ card }: { card: TodayCard }) {
   const { progress, toggle } = useStore()
-  const tone = card.onTrip ? 'trip' : card.kind
+  const tone = card.kind
   return (
     <article className={`hoje ${tone}`} id="hoje" data-testid="hoje">
       <div className="hoje-top">
