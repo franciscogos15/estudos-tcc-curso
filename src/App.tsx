@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CursoPanel } from './CursoPanel'
 import { TccPanel } from './TccPanel'
-import { addDays, dayNumber, dowLabel, formatLong, formatNav, saoPauloToday, weekDates } from './domain/dates'
-import { CURSO_HOME, CURSO_TITLE, TCC_LAWS, TCC_TOPIC } from './domain/plan'
+import { addDays, dayNumber, daysLabel, diffDays, dowLabel, formatBR, formatLong, formatNav, saoPauloToday, weekDates } from './domain/dates'
+import { CURSO_HOME, CURSO_TITLE, PLAN_START, TCC_LAWS, TCC_TOPIC } from './domain/plan'
 import {
   countDone,
   courseTallies,
@@ -15,7 +15,6 @@ import {
   tccChunkIds,
   tccOptionalIds,
   tccRequiredIds,
-  tripContains,
 } from './domain/schedule'
 import { Progress, TodayView } from './pieces'
 import { emptyProgress, loadProgress, normalizeProgress, saveProgress, type Progress as ProgressData } from './storage'
@@ -123,8 +122,9 @@ export default function App() {
   const cursosAndamento = courseTallies(progress.checks, progress.pace).filter((item) => item.done > 0).length
   const chips = tab === 'tcc' ? TCC_CHIPS : CURSO_CHIPS
   const week = weekDates(dia)
-  const weekHasTrip = week.some((date) => tripContains(date))
+  const weekHasStart = week.includes(PLAN_START)
   const weekHasExam = week.some((date) => examOn(date))
+  const beforeStart = dia < PLAN_START
 
   function jump(id: string) {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -158,49 +158,52 @@ export default function App() {
   return (
     <StoreProvider value={store}>
       <div className="app-column">
-        <header>
-          <p className="eyebrow">Estudos · Francisco · 9º semestre</p>
-          {tab === 'tcc' ? (
-            <>
-              <h1>TCC</h1>
-              <p className="topic">{TCC_TOPIC}</p>
-              <p className="laws">{TCC_LAWS}</p>
-            </>
-          ) : (
-            <>
-              <h1>Curso</h1>
-              <p className="topic">{CURSO_TITLE}</p>
-              <a className="out slim" href={CURSO_HOME} target="_blank" rel="noopener noreferrer">
-                Abrir a plataforma
-              </a>
-            </>
-          )}
+        <header className="app-header">
+          <div className="header-copy">
+            <p className="eyebrow">Estudos · Francisco · 9º semestre</p>
+            {tab === 'tcc' ? (
+              <>
+                <h1>TCC</h1>
+                <p className="topic">{TCC_TOPIC}</p>
+                <p className="laws">{TCC_LAWS}</p>
+              </>
+            ) : (
+              <>
+                <h1>Curso</h1>
+                <p className="topic">{CURSO_TITLE}</p>
+                <a className="out slim" href={CURSO_HOME} target="_blank" rel="noopener noreferrer">
+                  Abrir a plataforma
+                </a>
+              </>
+            )}
+            <p className="start-meta">Início em {formatBR(PLAN_START)}, depois da volta de Buenos Aires</p>
+          </div>
+          <div className="header-tabs" role="tablist" aria-label="Planos">
+            <button type="button" role="tab" aria-selected={tab === 'tcc'} onClick={() => chooseTab('tcc')}>
+              TCC
+            </button>
+            <button type="button" role="tab" aria-selected={tab === 'curso'} onClick={() => chooseTab('curso')}>
+              Curso
+            </button>
+          </div>
         </header>
 
         <main>
           {!installed && !progress.hideInstallHint ? (
             <div className="install">
-              <p>No iPhone: Compartilhar, depois Adicionar à Tela de Início.</p>
+              <p>No iPhone: Compartilhar e Adicionar à Tela de Início.</p>
               <button type="button" onClick={store.dismissHint}>
                 Entendi
               </button>
             </div>
           ) : null}
 
-          {tripContains(dia) ? (
-            <div className="banner" data-testid="trip-banner">
-              <strong>Viagem à Argentina</strong>
-              <span>20/12/2026 a 08/01/2027</span>
-              <span>TCC: cerca de 30 min por dia útil</span>
-              <span>Curso: {progress.pace} aulas por dia útil</span>
-            </div>
-          ) : null}
-          {dia < '2026-12-20' ? (
-            <div className="banner soon" data-testid="trip-soon">
-              <strong>Viagem à Argentina</strong>
+          {beforeStart ? (
+            <div className="banner soon" data-testid="plan-soon">
+              <strong>Começa em {formatBR(PLAN_START)}</strong>
               <span>
-                De 20/12/2026 a 08/01/2027 o TCC fica em cerca de 30 min por dia útil. O curso segue em {progress.pace}{' '}
-                aulas por dia útil. Até lá não há leitura nem aula marcada.
+                {daysLabel(diffDays(dia, PLAN_START))}. O TCC e a Formação Tributária começam juntos, depois da volta de
+                Buenos Aires. Até lá, prepare o Zotero e leia o método.
               </span>
             </div>
           ) : null}
@@ -225,7 +228,7 @@ export default function App() {
             ) : null}
             <div className="strip" role="group" aria-label="Dias da semana">
               {week.map((date) => {
-                const mark = examOn(date) ? 'exam' : tripContains(date) ? 'trip' : ''
+                const mark = examOn(date) ? 'exam' : date === PLAN_START ? 'start' : ''
                 const selected = date === dia
                 return (
                   <button
@@ -244,9 +247,9 @@ export default function App() {
                 )
               })}
             </div>
-            {weekHasTrip || weekHasExam ? (
+            {weekHasStart || weekHasExam ? (
               <p className="legend">
-                {weekHasTrip ? 'Ponto âmbar: dia da viagem.' : ''} {weekHasExam ? 'Ponto vermelho: TJSP.' : ''}
+                {weekHasStart ? 'Ponto verde: início do plano.' : ''} {weekHasExam ? 'Ponto vermelho: TJSP.' : ''}
               </p>
             ) : null}
           </div>

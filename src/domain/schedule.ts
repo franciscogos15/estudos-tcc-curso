@@ -1,4 +1,4 @@
-import { HOLIDAYS, addDays, formatBR, formatLong, isWeekday, nextWeekday, weekdaysIn } from './dates'
+import { HOLIDAYS, daysLabel, diffDays, formatBR, formatLong, isWeekday, nextWeekday, weekdaysIn } from './dates'
 import {
   AZ_MODULES,
   COURSES,
@@ -7,11 +7,8 @@ import {
   EXAMS,
   MIN_CURSO_HOUR,
   MIN_TCC_NORMAL,
-  MIN_TCC_TRIP,
   PLAN_START,
   SCHEDULE_AFTER_AZ,
-  TRIP_END,
-  TRIP_START,
   buildQueue,
   buildTccCalendar,
   courseCheckId,
@@ -19,16 +16,16 @@ import {
   library,
   readings,
   setupChecks,
+  tccPlanEnd,
   type QueueItem,
   type TccEntry,
 } from './plan'
 
-export type Phase = 'before' | 'trip' | 'after'
+export type Phase = 'before' | 'study'
 export type Kind = 'prep' | 'rest' | 'task' | 'done'
 
 export type TodayCard = {
   phase: Phase
-  onTrip: boolean
   kind: Kind
   kicker: string
   title: string
@@ -50,6 +47,7 @@ export type TodayCard = {
 const calendar = buildTccCalendar()
 const byDate = new Map(calendar.map((entry) => [entry.date, entry]))
 const queue = buildQueue()
+const TCC_END = tccPlanEnd()
 
 export function getTccCalendar(): TccEntry[] {
   return calendar
@@ -59,38 +57,34 @@ export function getQueue(): QueueItem[] {
   return queue
 }
 
-export function tripContains(iso: string): boolean {
-  return iso >= TRIP_START && iso <= TRIP_END
-}
-
 export function phaseOf(iso: string): Phase {
-  if (iso < PLAN_START) return 'before'
-  if (iso <= TRIP_END) return 'trip'
-  return 'after'
+  return iso < PLAN_START ? 'before' : 'study'
 }
 
 function emptyChecks(): TodayCard['checks'] {
   return []
 }
 
+function startCountdown(iso: string): string {
+  return daysLabel(diffDays(iso, PLAN_START))
+}
+
 function tccFromEntry(entry: TccEntry): TodayCard {
-  const onTrip = entry.date <= TRIP_END
   const holiday = HOLIDAYS[entry.date]
-  let kicker = onTrip ? 'Ritmo leve' : 'Ritmo normal'
+  let kicker = 'Ritmo normal'
   if (entry.optional) kicker = 'Opcional · pode pular'
   if (holiday) kicker = holiday
   const holidayNote = holiday
-    ? `${holiday}. Se descansar, retome no próximo dia útil. O calendário não se rearruma sozinho.`
+    ? `${holiday}. Se descansar, retome no próximo dia. O calendário não se rearruma sozinho.`
     : undefined
   const footnote = [entry.footnote, holidayNote].filter(Boolean).join(' ')
   return {
-    phase: onTrip ? 'trip' : 'after',
-    onTrip,
+    phase: 'study',
     kind: 'task',
     kicker,
     title: entry.title,
     detail: entry.detail,
-    minutes: onTrip ? MIN_TCC_TRIP : MIN_TCC_NORMAL,
+    minutes: MIN_TCC_NORMAL,
     short: entry.short,
     weekLine: `${entry.title} · ${entry.rowLabel}`,
     tag: entry.tag,
@@ -106,52 +100,31 @@ function tccFromEntry(entry: TccEntry): TodayCard {
 
 export function getTccToday(iso: string): TodayCard {
   if (iso < PLAN_START) {
+    const first = calendar[0]
     return {
       phase: 'before',
-      onTrip: false,
       kind: 'prep',
       kicker: 'Antes do início',
       title: 'O plano ainda não começou',
-      detail:
-        'A leitura começa em 20/12/2026, no dia da viagem à Argentina. Até lá não há trecho marcado. Se quiser, instale o Zotero e leia Como estudar: isso é preparação.',
+      detail: `A leitura começa em ${formatBR(PLAN_START)}, depois da volta de Buenos Aires. Até lá não há trecho marcado. Se quiser, instale o Zotero e leia Como estudar: isso é preparação.`,
       minutes: '',
       short: 'Preparar',
       weekLine: 'Ainda não começou',
       checks: emptyChecks(),
       anchor: 'metodo',
-      footnote: 'Primeiro trecho: 21/12, Schoueri & Galdino, cerca de 30 min.',
+      footnote: first
+        ? `${startCountdown(iso)}. Primeiro trecho: ${formatBR(first.date)}, ${first.title}, ${MIN_TCC_NORMAL}.`
+        : startCountdown(iso),
     }
   }
   const entry = byDate.get(iso)
   if (entry) return tccFromEntry(entry)
-  if (iso <= TRIP_END) {
-    const next = calendar.find((item) => item.date > iso)
-    const preview = next ? `${formatBR(next.date)}: ${next.title}, ${next.rowLabel}, ${MIN_TCC_TRIP}.` : ''
-    const travelDay = iso === TRIP_START
-    return {
-      phase: 'trip',
-      onTrip: true,
-      kind: 'rest',
-      kicker: 'Descanso',
-      title: travelDay ? 'Dia da viagem' : 'Descanso na viagem',
-      detail: travelDay
-        ? `20/12 é domingo e é o dia de ir para a Argentina. Descanso. Amanhã, ${preview}`
-        : `Dia livre na viagem. Próximo trecho: ${preview}`,
-      minutes: '',
-      short: 'Descanso',
-      weekLine: 'Descanso',
-      checks: emptyChecks(),
-      footnote: 'A viagem vai de 20/12/2026 a 08/01/2027. TCC só nos dias úteis, cerca de 30 min.',
-    }
-  }
   return {
-    phase: 'after',
-    onTrip: false,
+    phase: 'study',
     kind: 'done',
     kicker: 'Depois do roteiro',
     title: 'Calendário do capítulo 2 encerrado',
-    detail:
-      'O roteiro marcado vai até 05/02/2027. Siga na lista: o que estiver sem Lido ou sem fichamento.',
+    detail: `O roteiro marcado vai até ${formatBR(TCC_END)}. Siga na lista: o que estiver sem Lido ou sem fichamento.`,
     minutes: '',
     short: 'Revisão',
     weekLine: 'Revisão da lista',
@@ -213,16 +186,11 @@ function groupSlice(items: QueueItem[]): SliceGroup[] {
 }
 
 function studyDayIndex(iso: string): number | null {
-  if (iso < PLAN_START || !isWeekday(iso)) return null
-  const tripDays = weekdaysIn(TRIP_START, TRIP_END)
-  if (iso <= TRIP_END) {
-    const index = tripDays.indexOf(iso)
-    return index < 0 ? null : index
-  }
-  return tripDays.length + weekdaysIn(addDays(TRIP_END, 1), iso).length - 1
+  if (iso < CURSO_FIRST_DAY || !isWeekday(iso)) return null
+  return weekdaysIn(CURSO_FIRST_DAY, iso).length - 1
 }
 
-/** Aulas do dia. Na viagem e depois dela vale o mesmo ritmo. */
+/** Aulas do dia útil, a partir do início do plano. */
 export function cursoSlice(iso: string, pace = DEFAULT_CURSO_PACE): QueueItem[] {
   const index = studyDayIndex(iso)
   if (index == null) return []
@@ -232,7 +200,6 @@ export function cursoSlice(iso: string, pace = DEFAULT_CURSO_PACE): QueueItem[] 
 }
 
 function cursoFromSlice(iso: string, items: QueueItem[], pace: number): TodayCard {
-  const onTrip = iso <= TRIP_END
   const holiday = HOLIDAYS[iso]
   const groups = groupSlice(items)
   const first = groups[0]
@@ -244,14 +211,11 @@ function cursoFromSlice(iso: string, items: QueueItem[], pace: number): TodayCar
       : groups.map((group) => `${group.title}. ${phrase(group)}`).join(' ')
   const holidayNote = holiday ? `${holiday}. Se pular, retome no próximo dia útil.` : undefined
   const end = formatLong(cursoOutlook(pace).finishDate)
-  const baseNote = onTrip
-    ? `Na viagem o curso segue em ${pace} aulas por dia útil. O TCC continua leve, cerca de 30 min. O calendário completo fecha em ${end}.`
-    : `Estimativa de tempo. A plataforma não publica a duração de cada aula. O calendário completo fecha em ${end}.`
+  const baseNote = `Estimativa de tempo. A plataforma não publica a duração de cada aula. O calendário completo fecha em ${end}.`
   return {
-    phase: onTrip ? 'trip' : 'after',
-    onTrip,
+    phase: 'study',
     kind: 'task',
-    kicker: holiday ? holiday : onTrip ? 'Na viagem' : 'Ritmo normal',
+    kicker: holiday ? holiday : 'Ritmo normal',
     title: first.title,
     detail,
     minutes: paceMinutes(pace),
@@ -269,32 +233,29 @@ function cursoFromSlice(iso: string, items: QueueItem[], pace: number): TodayCar
 
 export function getCursoToday(iso: string, pace = DEFAULT_CURSO_PACE): TodayCard {
   if (iso < PLAN_START) {
-    const first = getCursoToday('2026-12-21', pace)
+    const first = getCursoToday(CURSO_FIRST_DAY, pace)
     return {
       phase: 'before',
-      onTrip: false,
       kind: 'prep',
       kicker: 'Antes do início',
       title: 'O plano ainda não começou',
-      detail: `As aulas começam em 20/12/2026, no dia da viagem: ${pace} aulas por dia útil, ${paceMinutes(pace)}. Hoje não há aula.`,
+      detail: `O plano começa em ${formatBR(PLAN_START)}, depois da volta de Buenos Aires. As aulas ficam nos dias úteis, a partir de ${formatBR(CURSO_FIRST_DAY)}: ${pace} aulas por dia útil, ${paceMinutes(pace)}. Hoje não há aula.`,
       minutes: '',
       short: 'Preparar',
       weekLine: 'Ainda não começou',
       checks: emptyChecks(),
-      footnote: `Primeira parte: 21/12, ${first.weekLine}.`,
+      footnote: `${startCountdown(iso)}. Primeira parte: ${formatBR(CURSO_FIRST_DAY)}, ${first.weekLine}.`,
     }
   }
   if (!isWeekday(iso)) {
     const next = nextWeekday(iso)
     const upcoming = cursoSlice(next, pace)
     const nextCard = upcoming.length ? cursoFromSlice(next, upcoming, pace) : null
-    const onTrip = tripContains(iso)
     return {
-      phase: phaseOf(iso),
-      onTrip,
+      phase: 'study',
       kind: 'rest',
-      kicker: onTrip ? 'Descanso' : 'Fim de semana',
-      title: onTrip && iso === TRIP_START ? 'Dia da viagem' : onTrip ? 'Descanso na viagem' : 'Sem aula hoje',
+      kicker: 'Fim de semana',
+      title: 'Sem aula hoje',
       detail: nextCard
         ? `O curso volta no próximo dia útil (${formatBR(next)}): ${nextCard.weekLine}.`
         : 'O curso fica nos dias úteis.',
@@ -302,16 +263,13 @@ export function getCursoToday(iso: string, pace = DEFAULT_CURSO_PACE): TodayCard
       short: 'Descanso',
       weekLine: 'Descanso',
       checks: emptyChecks(),
-      footnote: onTrip
-        ? `Na viagem, ${pace} aulas por dia útil (${paceMinutes(pace)}). O TCC continua em cerca de 30 min.`
-        : `O curso segue em ${pace} aulas por dia útil (${paceMinutes(pace)}).`,
+      footnote: `O curso segue em ${pace} aulas por dia útil (${paceMinutes(pace)}).`,
     }
   }
   const items = cursoSlice(iso, pace)
   if (items.length === 0) {
     return {
-      phase: 'after',
-      onTrip: false,
+      phase: 'study',
       kind: 'done',
       kicker: 'Fila encerrada',
       title: 'Fila do curso encerrada',
@@ -439,3 +397,9 @@ export function nextCourseId(checks: Record<string, boolean>): string | null {
 export function examOn(iso: string): (typeof EXAMS)[number] | undefined {
   return EXAMS.find((exam) => exam.date === iso)
 }
+
+export function tccCatchupDates(): string[] {
+  return calendar.filter((entry) => entry.readingId === 'catchup').map((entry) => entry.date)
+}
+
+export { PLAN_START, TCC_END }

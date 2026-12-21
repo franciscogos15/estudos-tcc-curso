@@ -10,7 +10,7 @@ import {
   zoteroSteps,
   type Reading,
 } from './domain/plan'
-import { examOn, getTccCalendar, getTccToday, tripContains } from './domain/schedule'
+import { examOn, getTccCalendar, getTccToday, tccCatchupDates } from './domain/schedule'
 import { CheckRow, CompareTable, PaymentTable } from './pieces'
 import { useStore } from './store'
 
@@ -56,7 +56,6 @@ function WeekList() {
               <span className="when">
                 {dowLabel(date)} {formatBR(date)}
               </span>
-              {tripContains(date) ? <span className="pill">Viagem</span> : null}
               {card.holiday ? <span className="pill">{card.holiday}</span> : null}
               {exam ? <span className="pill exam">{exam.short}</span> : null}
               <span className="what">{card.weekLine}</span>
@@ -122,7 +121,9 @@ function Catchup() {
     <article className={focused ? 'card focus' : 'card'}>
       <p className="index-label">Recuperação</p>
       <h3>Colocar as leituras 1 a 3 em dia</h3>
-      <p className="hint">21/01 e 22/01. Se já estiver em dia, o dia fica livre.</p>
+      <p className="hint">
+        {tccCatchupDates().map(formatBR).join(' e ')}. Se já estiver em dia, o dia fica livre.
+      </p>
       {entries.flatMap((entry) =>
         entry.checks.map((check) => (
           <CheckRow key={check.id} id={check.id} label={`${formatBR(entry.date)} · ${entry.rowLabel}`} />
