@@ -1,5 +1,5 @@
-import { dayMonth, whenLabel } from '../domain/dates'
-import { tccProgress } from '../domain/engine'
+import { dayMonth, maxISO, whenLabel } from '../domain/dates'
+import { stepDate, tccProgress } from '../domain/engine'
 import {
   BLOCKS,
   CHAPTERS,
@@ -50,7 +50,7 @@ export function Tcc() {
 
 function Readings() {
   const { input, tcc, act, open } = useApp()
-  const { checks, skip } = input
+  const { checks, skip, when } = input
   const count = tccProgress(checks, skip)
   const current = tcc.next?.key
   const optional = STEPS.filter((step) => step.optional && !stepDone(checks, step))
@@ -72,6 +72,9 @@ function Readings() {
       <div className="tx">
         {BLOCKS.map((block) => {
           const steps = STEPS.filter((step) => step.block === block.id)
+          const open_ = steps.filter((step) => !stepDone(checks, step) && !skip[step.key])
+          const last = [...tcc.days.entries()].filter(([, items]) => open_.includes(items[0])).pop()?.[0]
+          const ended = open_.length ? '' : steps.reduce((day, step) => maxISO(day, stepDate(when, step)), '')
           return (
             <p key={block.id}>
               <b>{block.head}</b>{' '}
@@ -88,6 +91,7 @@ function Readings() {
                   </Phrase>{' '}
                 </span>
               ))}
+              {last ? <small>até {dayMonth(last)}</small> : ended ? <small>fechado em {dayMonth(ended)}</small> : null}
             </p>
           )
         })}

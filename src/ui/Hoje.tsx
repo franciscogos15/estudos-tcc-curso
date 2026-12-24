@@ -32,10 +32,14 @@ import { isIPhone, isInstalled, tap } from './device'
 import { Button, Digits, Icon, IconButton, Mark, Section, TextLink, TickRow, join, plural, up, useNow } from './bits'
 
 export function TopIcons() {
-  const { open } = useApp()
+  const { open, setSub } = useApp()
+  const search = () => {
+    setSub('busca', '')
+    open({ t: 'search' })
+  }
   return (
     <span className="tp-i">
-      <IconButton name="search" label="Buscar" onClick={() => open({ t: 'search' })} />
+      <IconButton name="search" label="Buscar" onClick={search} />
       <IconButton name="gear" label="Ajustes" onClick={() => open({ t: 'settings' })} />
     </span>
   )
@@ -48,10 +52,23 @@ export function Hoje() {
   const exam = input.dates.find((item) => item.date === today)
   const resting = Boolean(rest) && !tcc.doneToday.length && !course.doneToday.length
   const studying = !before && !exam && !resting
+  const closed =
+    studying &&
+    tcc.doneToday.length + course.doneToday.length > 0 &&
+    !tcc.days.has(today) &&
+    !course.days.has(today) &&
+    (tcc.left > 0 || course.left > 0)
   return (
     <>
       <header className="tp">
-        <p className="tp-d">{fullDay(today)}</p>
+        <p className="tp-d">
+          {fullDay(today)}
+          {closed ? (
+            <>
+              , <Mark p={1}>dia fechado</Mark>
+            </>
+          ) : null}
+        </p>
         <TopIcons />
       </header>
       <InstallHint />
@@ -258,9 +275,11 @@ export function minutesOf(step: Step, minutes: number): string {
 
 function TccToday() {
   const { today, input, tcc } = useApp()
-  const [ahead, setAhead] = useState(false)
+  // Adiantar vale para um trecho: feito esse, o convite volta.
+  const [ahead, setAhead] = useState<string | null>(null)
   const assigned = tcc.days.get(today) ?? []
-  const showNext = ahead && tcc.next && !assigned.includes(tcc.next) ? [tcc.next] : []
+  const showNext = tcc.next && tcc.next.key === ahead && !assigned.includes(tcc.next) ? [tcc.next] : []
+  const pull = () => setAhead(tcc.next?.key ?? null)
   const steps = [...tcc.doneToday, ...assigned, ...showNext]
 
   if (tcc.left === 0 && !tcc.doneToday.length) return <WritingToday />
@@ -274,9 +293,11 @@ function TccToday() {
         <p className="lead">
           {next && day ? `${up(whenLabel(today, day))}: ${next.title}.` : 'A fila de leitura está vazia.'}
         </p>
-        <div className="lk">
-          <TextLink onClick={() => setAhead(true)}>Adiantar esse trecho</TextLink>
-        </div>
+        {next ? (
+          <div className="lk">
+            <TextLink onClick={pull}>Adiantar esse trecho</TextLink>
+          </div>
+        ) : null}
       </section>
     )
   }
@@ -294,11 +315,7 @@ function TccToday() {
               {up(whenLabel(today, after))}: {nextStep.title}.
             </p>
           ) : null}
-          {tcc.next ? (
-            <TextLink onClick={() => setAhead(true)}>Adiantar</TextLink>
-          ) : (
-            <p>Leituras fechadas. Agora é escrever.</p>
-          )}
+          {tcc.next ? <TextLink onClick={pull}>Adiantar</TextLink> : <p>Leituras fechadas. Agora é escrever.</p>}
         </div>
       ) : null}
     </>
@@ -510,7 +527,10 @@ function WritingToday() {
 
 function CourseToday() {
   const { today, input, course, lesson, act, open } = useApp()
-  const [extra, setExtra] = useState(0)
+  // Quantas aulas ele quer fechar hoje além da cota.
+  const [target, setTarget] = useState(0)
+  const extra = Math.max(0, target - course.doneToday.length)
+  const pull = () => setTarget(course.doneToday.length + 1)
   const assigned = course.days.get(today) ?? []
   const pending = course.queue.filter((item) => !input.checks[item.lesson.id])
   const more = extra ? pending.filter((item) => !assigned.includes(item)).slice(0, extra) : []
@@ -542,7 +562,7 @@ function CourseToday() {
           </p>
         ) : null}
         <div className="lk">
-          <TextLink onClick={() => setExtra(1)}>Adiantar uma aula</TextLink>
+          <TextLink onClick={pull}>Adiantar uma aula</TextLink>
         </div>
       </section>
     )
@@ -609,7 +629,7 @@ function CourseToday() {
       ) : (
         <div className="nx">
           <p>Aulas de hoje vistas.</p>
-          {pending.length ? <TextLink onClick={() => setExtra(1)}>Adiantar mais uma</TextLink> : null}
+          {pending.length ? <TextLink onClick={pull}>Adiantar mais uma</TextLink> : null}
         </div>
       )}
     </section>

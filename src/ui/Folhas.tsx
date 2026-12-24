@@ -857,7 +857,26 @@ const plain = (text: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-type Hit = { key: string; title: string; sub: string; sheet: Sheet; text: string; group: string }
+/** Sem folha, o resultado é uma nota solta e leva para a aba dela. */
+type Hit = { key: string; title: string; sub: string; sheet: Sheet | null; text: string; group: string }
+const SMALL = new Set([
+  'de',
+  'da',
+  'do',
+  'das',
+  'dos',
+  'e',
+  'a',
+  'o',
+  'as',
+  'os',
+  'em',
+  'no',
+  'na',
+  'para',
+  'por',
+  'sobre',
+])
 
 const FIXED_HITS: Hit[] = [
   ...STEPS.map((step) => ({
@@ -909,15 +928,15 @@ const FIXED_HITS: Hit[] = [
         title: name,
         sub: moduleWhere(mod),
         sheet: { t: 'module', key: mod.key } as Sheet,
-        text: plain(name),
+        text: plain(`${name} ${mod.name} petição modelo`),
       })),
   ]),
 ]
 const GROUPS = ['Suas anotações', 'Leituras', 'Seções do TCC', 'Fontes', 'Aulas', 'Módulos', 'Petições e modelos']
 
 function SearchBody() {
-  const { data, open, input } = useApp()
-  const [query, setQuery] = useState('')
+  const { data, open, input, sub, setSub, setTab, closeAll } = useApp()
+  const query = sub.busca ?? ''
   const own = useMemo<Hit[]>(() => {
     const hits: Hit[] = []
     for (const [id, text] of Object.entries(data.texts)) {
@@ -962,9 +981,26 @@ function SearchBody() {
           sheet: { t: 'source', id },
           text: plain(quote.text),
         })
+    for (const note of data.more.notes)
+      hits.push({
+        key: note.id,
+        group: 'Suas anotações',
+        title: note.text,
+        sub: `Nota de ${dayMonth(note.day)}`,
+        sheet: null,
+        text: plain(note.text),
+      })
     return hits
-  }, [data.texts, data.more.quotes])
-  const words = plain(query).split(/\s+/).filter(Boolean)
+  }, [data.texts, data.more.quotes, data.more.notes])
+  const all = plain(query).split(/\s+/).filter(Boolean)
+  const strong = all.filter((word) => !SMALL.has(word))
+  const words = strong.length ? strong : all
+  const show = (hit: Hit) => {
+    if (hit.sheet) return open(hit.sheet)
+    closeAll()
+    setSub('fichas', 'notas')
+    setTab('fichas')
+  }
   const hits =
     words.length && plain(query).length > 1
       ? [...own, ...FIXED_HITS].filter((hit) => words.every((word) => hit.text.includes(word)))
@@ -976,12 +1012,12 @@ function SearchBody() {
         <Icon name="search" size={20} />
         <input
           type="search"
-          autoFocus
+          autoFocus={!query}
           enterKeyHint="search"
           placeholder="ITBI, perdimento, Schoueri, petição de Perse"
           aria-label="Buscar em tudo"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => setSub('busca', event.target.value)}
         />
       </div>
       {GROUPS.map((group) => {
@@ -1007,7 +1043,7 @@ function SearchBody() {
                     )
                   }
                   sub={hit.sub}
-                  onClick={() => open(hit.sheet)}
+                  onClick={() => show(hit)}
                 />
               ))}
             </div>

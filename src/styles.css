@@ -232,6 +232,30 @@ select:focus-visible {
 }
 
 /* ---------------------------------------------------------------- estrutura */
+/* No app instalado o iPhone escreve a hora em branco: a faixa preta garante a leitura nos dois temas. */
+.tpb {
+  position: fixed;
+  z-index: 35;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--st);
+  background: #000;
+}
+.tpb::before,
+.tpb::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  /* Sem área segura no topo não há faixa, então também não há cantos. */
+  width: min(14px, var(--st));
+  height: min(14px, var(--st));
+  background: radial-gradient(circle at 100% 100%, transparent 13.5px, #000 14px);
+}
+.tpb::after {
+  right: 0;
+  background: radial-gradient(circle at 0 100%, transparent 13.5px, #000 14px);
+}
 .app {
   max-width: 600px;
   margin: 0 auto;

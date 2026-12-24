@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AppProvider, TABS, useApp } from './store'
 import { Agenda } from './ui/Agenda'
 import { Curso } from './ui/Curso'
@@ -8,7 +8,7 @@ import { Hoje } from './ui/Hoje'
 import { LiveKeeper, Sessao } from './ui/Sessao'
 import { Tcc } from './ui/Tcc'
 import { Mark } from './ui/bits'
-import { wakeSound } from './ui/device'
+import { isInstalled, wakeSound } from './ui/device'
 
 const PAPER = { claro: '#ffffff', escuro: '#000000' }
 
@@ -33,6 +33,7 @@ function Theme() {
 function Shell() {
   const { tab, setTab, sheets, sessionOpen, data, toast, undo } = useApp()
   const live = data.more.live
+  const [installed] = useState(isInstalled)
   const covered = sheets.length > 0 || (sessionOpen && Boolean(live))
 
   useEffect(() => {
@@ -41,6 +42,7 @@ function Shell() {
 
   return (
     <>
+      {installed ? <div className="tpb" aria-hidden="true" /> : null}
       <div className="app" inert={covered} onPointerDown={wakeSound}>
         <main key={tab} data-tab={tab}>
           {tab === 'hoje' ? (
