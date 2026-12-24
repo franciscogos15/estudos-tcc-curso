@@ -104,7 +104,7 @@ function InstallHint() {
     <div className="nb">
       <p>
         {isIPhone()
-          ? 'Para virar app: botão Compartilhar, Adicionar à Tela de Início.'
+          ? 'O Safari guarda as marcas separado do app. Se você já tem o ícone na Tela de Início, abra por lá. Se não tem, toque em Compartilhar e em Adicionar à Tela de Início.'
           : 'No iPhone, abra este endereço no Safari e use Compartilhar, Adicionar à Tela de Início.'}
       </p>
       <button type="button" className="tl" onClick={act.hint}>
